@@ -18,12 +18,16 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// ignoreVary: se il server risponde con «Vary: Origin», le richieste degli script (che portano
+// l'intestazione Origin) non troverebbero la copia in cache e offline l'app resterebbe bianca.
+const OPZIONI = { ignoreSearch: true, ignoreVary: true };
+
 self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
   if (r.mode === 'navigate') {
-    e.respondWith(caches.match('./', { ignoreSearch: true }).then((c) => c || fetch(r)));
+    e.respondWith(caches.match('./', OPZIONI).then((c) => c || fetch(r)));
     return;
   }
-  e.respondWith(caches.match(r, { ignoreSearch: true }).then((c) => c || fetch(r)));
+  e.respondWith(caches.match(r, OPZIONI).then((c) => c || fetch(r)));
 });
