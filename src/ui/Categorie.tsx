@@ -1,11 +1,57 @@
-// Scheda Categorie: elenco, nuova, modifica ed eliminazione (spostando prima i movimenti).
+// Scheda «Conti e categorie»: elenco dei conti con i saldi (gli archiviati a parte) e delle categorie.
 
 import { useState } from 'preact/hooks';
-import { coloreDa, nuovoId, PALETTE, type Categoria, type TipoCategoria } from '../logic/tipi.ts';
+import { saldi } from '../logic/riepilogo.ts';
+import { formatEuro } from '../logic/soldi.ts';
+import { coloreDa, nuovoId, PALETTE, type Categoria, type Conto, type TipoCategoria } from '../logic/tipi.ts';
 import { eliminaCategoria, salva, useDati } from '../store.ts';
 import { chiedi, FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
 
-export function Categorie({ tipo, cambiaTipo }: { tipo: TipoCategoria; cambiaTipo: (t: TipoCategoria) => void }) {
+export type VistaGestione = 'conti' | TipoCategoria;
+
+export function Categorie({ vista, cambiaVista }: { vista: VistaGestione; cambiaVista: (v: VistaGestione) => void }) {
+  return (
+    <section>
+      <h1 class="titolo">Conti e categorie</h1>
+      <Segmenti valore={vista} cambia={cambiaVista} opzioni={[['conti', 'Conti'], ['spesa', 'Spese'], ['entrata', 'Entrate']]} />
+      {vista === 'conti' ? <ElencoConti /> : <ElencoCategorie tipo={vista} />}
+    </section>
+  );
+}
+
+function ElencoConti() {
+  const d = useDati();
+  const nav = useNav();
+  const [archiviati, setArchiviati] = useState(false);
+  const s = saldi(d.conti, d.movimenti);
+  const attivi = d.conti.filter((c) => !c.archiviato);
+  const vecchi = d.conti.filter((c) => c.archiviato);
+  const riga = (c: Conto) => (
+    <li key={c.id}>
+      <button class={'riga' + (c.archiviato ? ' spenta' : '')} onClick={() => nav.apri({ tipo: 'conto', conto: c })}>
+        <span class="riga-testo"><span>{c.nome}</span>{c.archiviato && <small>Archiviato</small>}</span>
+        <span class={(s.get(c.id) ?? 0) < 0 ? 'meno' : ''}>{formatEuro(s.get(c.id) ?? 0)}</span>
+      </button>
+    </li>
+  );
+  return (
+    <>
+      {attivi.length === 0 ? <Vuoto>Nessun conto attivo. Tocca + per aggiungerne uno.</Vuoto>
+        : <ul class="lista">{attivi.map(riga)}</ul>}
+      {attivi.length > 0 && <p class="nota">Se un saldo non torna con la banca, tocca il conto e scrivi il saldo vero: l'app sistema il punto di partenza e tiene tutti i movimenti.</p>}
+      {vecchi.length > 0 && (
+        <>
+          <button class="piccolo archiviati" onClick={() => setArchiviati(!archiviati)}>
+            {archiviati ? 'Nascondi gli archiviati' : `Archiviati (${vecchi.length}) ›`}</button>
+          {archiviati && <><ul class="lista">{vecchi.map(riga)}</ul>
+            <p class="nota">Per riaverne uno fra i conti attivi, aprilo e togli la spunta «Archiviato».</p></>}
+        </>
+      )}
+    </>
+  );
+}
+
+function ElencoCategorie({ tipo }: { tipo: TipoCategoria }) {
   const d = useDati();
   const nav = useNav();
   const uso = new Map<string, number>();
@@ -13,9 +59,7 @@ export function Categorie({ tipo, cambiaTipo }: { tipo: TipoCategoria; cambiaTip
   const lista = d.categorie.filter((c) => c.tipo === tipo).sort((a, b) => a.nome.localeCompare(b.nome));
 
   return (
-    <section>
-      <h1 class="titolo">Categorie</h1>
-      <Segmenti valore={tipo} cambia={cambiaTipo} opzioni={[['spesa', 'Spese'], ['entrata', 'Entrate']]} />
+    <>
       {lista.length === 0 ? <Vuoto>Nessuna categoria. Tocca + per aggiungerne una.</Vuoto> : (
         <ul class="lista">
           {lista.map((c) => (
@@ -30,7 +74,7 @@ export function Categorie({ tipo, cambiaTipo }: { tipo: TipoCategoria; cambiaTip
         </ul>
       )}
       <p class="nota">Tocca una categoria per rinominarla, cambiarne il colore, segnarla come risparmio o eliminarla.</p>
-    </section>
+    </>
   );
 }
 

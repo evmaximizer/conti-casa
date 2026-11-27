@@ -287,3 +287,4 @@ label.spunta input { width: 22px; min-height: 22px; height: 22px; margin: 0; fle
 .sposta { margin-top: 12px; }
 .sposta summary { color: var(--tenue); font-size: 0.9rem; padding: 8px 0; cursor: pointer; }
 .sposta button { margin-top: 4px; width: 100%; }
+.archiviati { margin: 14px 0 8px; }

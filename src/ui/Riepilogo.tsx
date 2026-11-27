@@ -34,7 +34,7 @@ export function Riepilogo({ mese, cambiaMese }: { mese: string; cambiaMese: (m: 
       </div>
       <p class="nota-centro">
         Rimasto = entrate − spese − messo da parte. I trasferimenti tra conti non contano.
-        {d.categorie.some((c) => c.risparmio) ? '' : ' Per contare a parte gli accantonamenti, segna le categorie «risparmio» nella scheda Categorie.'}
+        {d.categorie.some((c) => c.risparmio) ? '' : ' Per contare a parte gli accantonamenti, segna le categorie «risparmio» nella scheda Conti/Cat..'}
       </p>
 
       {vista === 'anno' && (

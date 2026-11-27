@@ -3,7 +3,7 @@ import { creaCopia, csvMovimenti, leggiCopia, riconosciFile } from '../logic/bac
 import { contaGruppiDoppioni } from '../logic/doppioni.ts';
 import { formatData, oggi } from '../logic/date.ts';
 import { saldi } from '../logic/riepilogo.ts';
-import { formatEuro, importoPerCampo, leggiImporto } from '../logic/soldi.ts';
+import { importoPerCampo, leggiImporto } from '../logic/soldi.ts';
 import { nuovoId, type Conto, type Dati } from '../logic/tipi.ts';
 import {
   cancellaTutto, elimina, haStorico, importaStorico, impostazioni, ripristina, salva, useDati,
@@ -28,7 +28,6 @@ export function Altro() {
   const d = useDati();
   const nav = useNav();
   const [esito, setEsito] = useState('');
-  const s = saldi(d.conti, d.movimenti);
 
   async function importa() {
     setEsito('');
@@ -84,21 +83,6 @@ export function Altro() {
       <h1 class="titolo">Altro</h1>
 
       <div class="blocco">
-        <h3>Conti <button class="piccolo" onClick={() => nav.apri({ tipo: 'conto' })}>+ Nuovo</button></h3>
-        <ul class="lista">
-          {d.conti.map((c) => (
-            <li key={c.id}>
-              <button class={'riga' + (c.archiviato ? ' spenta' : '')} onClick={() => nav.apri({ tipo: 'conto', conto: c })}>
-                <span class="riga-testo"><span>{c.nome}</span>{c.archiviato && <small>Archiviato</small>}</span>
-                <span class={(s.get(c.id) ?? 0) < 0 ? 'meno' : ''}>{formatEuro(s.get(c.id) ?? 0)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {d.conti.length > 0 && <p class="nota">Se un saldo non torna con la banca, tocca il conto e scrivi il saldo vero: l'app sistema il punto di partenza e tiene tutti i movimenti.</p>}
-      </div>
-
-      <div class="blocco">
         <h3>Copia di sicurezza</h3>
         <p class="nota">I dati stanno solo su questo telefono. {d.impostazioni.ultimaCopia
           ? `Ultima copia: ${formatData(oggi(new Date(d.impostazioni.ultimaCopia)))}.`
@@ -113,7 +97,7 @@ export function Altro() {
 
       <div class="blocco">
         <h3>Importa lo storico</h3>
-        <p class="nota">Scegli il file <b>rows.json</b> con i movimenti della vecchia app. Conti e categorie si creano da soli; poi puoi rinominarli e, nella scheda Categorie, cambiare i colori e segnare quelle «risparmio». Se lo importi di nuovo e scegli di sostituirlo, i conti e le categorie rimasti vuoti spariscono.</p>
+        <p class="nota">Scegli il file <b>rows.json</b> con i movimenti della vecchia app. Conti e categorie si creano da soli; poi puoi rinominarli e, nella scheda Conti/Cat., cambiare i colori e segnare quelle «risparmio». Se lo importi di nuovo e scegli di sostituirlo, i conti e le categorie rimasti vuoti spariscono.</p>
         <div class="bottoni"><button class="secondario" onClick={importa}>Scegli il file dello storico</button></div>
       </div>
 

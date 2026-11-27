@@ -22,7 +22,7 @@ Serve Node 22.18 o più recente (i test girano direttamente sui file `.ts`).
 
 1. Apri l'app → **Altro** → **Importa lo storico** → scegli `rows.json`. Conti e categorie si creano da soli. Un secondo import chiede se sostituire lo storico precedente, così non si raddoppia; i conti e le categorie rimasti vuoti spariscono.
 2. Nella scheda **Categorie** segna come «risparmio» le categorie degli accantonamenti: nel riepilogo si contano a parte, non come spese.
-3. In **Altro → Conti** tocca ogni conto e scrivi il **saldo attuale** che vedi in banca: lo storico ha solo i movimenti, non i saldi di partenza.
+3. Nella scheda **Conti/Cat.** → **Conti** tocca ogni conto e scrivi il **saldo attuale** che vedi in banca: lo storico ha solo i movimenti, non i saldi di partenza.
 4. Fai subito una **copia di sicurezza** (Altro → Esporta copia) e tienila fuori dal telefono.
 
 ## Funzioni
@@ -33,7 +33,7 @@ Serve Node 22.18 o più recente (i test girano direttamente sui file `.ts`).
 - **Avvisi** (in cima a Movimenti, all'apertura dell'app): rata in scadenza entro N giorni (impostabile), rata scaduta non registrata, ultima rata in arrivo, spesa fissa finita, copia di sicurezza più vecchia di una settimana. Senza server non ci sono notifiche push.
 - **Obiettivi / salvadanaio**: importo da raggiungere, versamenti, percentuale e mese previsto di arrivo alla media mensile dei versamenti.
 - **Riepilogo** del mese e dell'anno: entrate, spese, messo da parte (categorie «risparmio») e rimasto = entrate − spese − messo da parte. I trasferimenti restano fuori.
-- **Categorie** (scheda apposita): aggiungi, rinomina, cambia colore, segna come risparmio. Eliminando una categoria i suoi movimenti restano, «Senza categoria» (i totali non cambiano); se vuoi, prima li sposti in un'altra.
+- **Conti e categorie** (scheda «Conti/Cat.»): conti con i saldi (gli archiviati restano nascosti sotto «Archiviati»); categorie: aggiungi, rinomina, cambia colore, segna come risparmio. Eliminando una categoria i suoi movimenti restano, «Senza categoria» (i totali non cambiano); se vuoi, prima li sposti in un'altra.
 - **Conti**: si scrive il saldo attuale; l'app ricava il punto di partenza dai movimenti registrati.
 - **Copia di sicurezza**: export e ripristino in JSON, export dei movimenti in CSV (separatore «;», virgola decimale: si apre bene con Excel in italiano).
 
