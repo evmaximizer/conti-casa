@@ -10,3 +10,6 @@ rows.json
 conti-casa-*.json
 *.csv
 dati/
+
+# configurazione locale degli strumenti
+.claude/
