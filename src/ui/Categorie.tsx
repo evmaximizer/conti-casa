@@ -2,7 +2,7 @@
 
 import { useState } from 'preact/hooks';
 import { coloreDa, nuovoId, PALETTE, type Categoria, type TipoCategoria } from '../logic/tipi.ts';
-import { elimina, salva, spostaCategoria, useDati } from '../store.ts';
+import { eliminaCategoria, salva, useDati } from '../store.ts';
 import { chiedi, FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
 
 export function Categorie({ tipo, cambiaTipo }: { tipo: TipoCategoria; cambiaTipo: (t: TipoCategoria) => void }) {
@@ -55,16 +55,18 @@ export function FormCategoria({ iniziale, tipoIniziale }: { iniziale?: Categoria
       risparmio: tipo === 'spesa' && risparmio });
     nav.chiudi();
   }
-  async function cancella() {
+  async function cancella(versoId?: string) {
     if (!iniziale) return;
+    const verso = versoId ? altre.find((c) => c.id === versoId) : undefined;
+    const quanti = `${movimenti} movimenti${fisse ? ` e ${fisse} spese fisse` : ''}`;
+    const testo = !usata ? `Eliminare la categoria «${iniziale.nome}»?`
+      : verso ? `Spostare ${quanti} in «${verso.nome}» ed eliminare «${iniziale.nome}»?`
+      : `Eliminare «${iniziale.nome}»?
+
+I suoi ${quanti} restano, con «Senza categoria»: i totali non cambiano.`;
     try {
-      if (usata) {
-        const verso = altre.find((c) => c.id === destinazione);
-        if (!verso) return;
-        if (!await chiedi(`Spostare ${movimenti} movimenti${fisse ? ` e ${fisse} spese fisse` : ''} in «${verso.nome}» ed eliminare «${iniziale.nome}»?`, 'Sposta ed elimina', true)) return;
-        await spostaCategoria(iniziale.id, verso.id);
-      } else if (!await chiedi(`Eliminare la categoria «${iniziale.nome}»?`, 'Elimina', true)) return;
-      await elimina('categorie', iniziale.id);
+      if (!await chiedi(testo, 'Elimina', true)) return;
+      await eliminaCategoria(iniziale.id, verso?.id);
       nav.chiudi();
       nav.avviso(`Categoria «${iniziale.nome}» eliminata`);
     } catch (err) {
@@ -99,23 +101,21 @@ export function FormCategoria({ iniziale, tipoIniziale }: { iniziale?: Categoria
       </div>
       {iniziale && (
         <div class="blocco">
-          <h4>Elimina</h4>
-          {usata ? (
-            <>
-              <p class="nota">La usano {movimenti} movimenti{fisse ? ` e ${fisse} spese fisse` : ''}. Per eliminarla, scegli dove spostarli.</p>
+          {usata && <p class="nota">La usano {movimenti} movimenti{fisse ? ` e ${fisse} spese fisse` : ''}. Se la elimini restano, con «Senza categoria».</p>}
+          <div class="azioni">
+            <button class="secondario pericolo" onClick={() => cancella()}>Elimina categoria</button>
+          </div>
+          {usata && altre.length > 0 && (
+            <details class="sposta">
+              <summary>Oppure sposta prima i movimenti in un'altra categoria</summary>
               <label>Sposta in
                 <select value={destinazione} onChange={(e) => setDestinazione(e.currentTarget.value)}>
                   <option value="">Scegli una categoria…</option>
                   {altre.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
               </label>
-              <div class="azioni">
-                <button class="secondario pericolo" disabled={!destinazione} onClick={cancella}>
-                  {destinazione ? 'Sposta ed elimina' : 'Prima scegli dove spostarli'}</button>
-              </div>
-            </>
-          ) : (
-            <div class="azioni"><button class="secondario pericolo" onClick={cancella}>Elimina</button></div>
+              {destinazione && <button class="secondario" onClick={() => cancella(destinazione)}>Sposta ed elimina</button>}
+            </details>
           )}
         </div>
       )}

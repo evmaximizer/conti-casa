@@ -14,6 +14,9 @@ export interface Totali {
   movimenti: number;
 }
 
+/** Chiavi di perCategoria per i movimenti senza categoria (per esempio dopo aver eliminato la loro). */
+export const SENZA = { spesa: 'senza|spesa', entrata: 'senza|entrata' } as const;
+
 /** prefisso: "2026" per l'anno, "2026-11" per il mese, "" per tutto. */
 export function totaliPeriodo(movimenti: Movimento[], categorie: Categoria[], prefisso: string): Totali {
   const risparmio = new Set(categorie.filter((c) => c.risparmio).map((c) => c.id));
@@ -24,7 +27,7 @@ export function totaliPeriodo(movimenti: Movimento[], categorie: Categoria[], pr
     if (m.tipo === 'entrata') t.entrate += m.importo;
     else if (m.categoriaId && risparmio.has(m.categoriaId)) t.risparmio += m.importo;
     else t.spese += m.importo;
-    const k = m.categoriaId ?? '';
+    const k = m.categoriaId || (m.tipo === 'entrata' ? SENZA.entrata : SENZA.spesa);
     t.perCategoria.set(k, (t.perCategoria.get(k) ?? 0) + m.importo);
   }
   t.rimasto = t.entrate - t.spese - t.risparmio;

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { aggiungiMesi, daGMA, giorniTra, oggi, spostaMese } from '../src/logic/date.ts';
 import { formatEuro, importoPerCampo, leggiImporto } from '../src/logic/soldi.ts';
 import { eStorico, importaStorico, orfaniDopoSostituzione, separaValuta } from '../src/logic/storico.ts';
-import { saldi, totaliPerMese, totaliPeriodo } from '../src/logic/riepilogo.ts';
+import { saldi, SENZA, totaliPerMese, totaliPeriodo } from '../src/logic/riepilogo.ts';
 import { contaGruppiDoppioni, trovaDoppione } from '../src/logic/doppioni.ts';
 import {
   allineaAOggi, avvisiFisse, costoNetto, mensileNetto, occorrenza, prossimaScadenza, rateRimanenti, registraRata, saltaRata,
@@ -145,6 +145,21 @@ test('totali: risparmio a parte, trasferimenti esclusi, centesimi esatti', () =>
   const s = saldi(e.contiNuovi, e.movimenti);
   const totale = [...s.values()].reduce((a, b) => a + b, 0);
   assert.equal(totale, 100070 + 500 - 7040 - 10);
+});
+
+test('totali: movimenti senza categoria contano lo stesso, a parte per spese ed entrate', () => {
+  const base = { data: '2030-05-01', contoId: 'a', creato: 0 };
+  const mov: Movimento[] = [
+    { ...base, id: 's1', tipo: 'spesa', importo: 700 },
+    { ...base, id: 's2', tipo: 'spesa', importo: 300, categoriaId: 'c' },
+    { ...base, id: 'e1', tipo: 'entrata', importo: 2000 },
+  ];
+  const t = totaliPeriodo(mov, [], '2030');
+  assert.equal(t.spese, 1000);
+  assert.equal(t.entrate, 2000);
+  assert.equal(t.perCategoria.get(SENZA.spesa), 700);
+  assert.equal(t.perCategoria.get(SENZA.entrata), 2000);
+  assert.equal(t.perCategoria.get('c'), 300);
 });
 
 test('doppioni: stesso giorno, conto, categoria e importo', () => {

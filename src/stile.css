@@ -284,3 +284,6 @@ label.spunta input { width: 22px; min-height: 22px; height: 22px; margin: 0; fle
 .bottoni-domanda { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .bottoni-domanda button { min-width: 96px; }
 .primario.pericolo { background: var(--meno); border-color: transparent; color: var(--carta); }
+.sposta { margin-top: 12px; }
+.sposta summary { color: var(--tenue); font-size: 0.9rem; padding: 8px 0; cursor: pointer; }
+.sposta button { margin-top: 4px; width: 100%; }

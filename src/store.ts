@@ -84,15 +84,19 @@ export function salta(f: Fissa) {
   return modifica({ fisse: { metti: [saltaRata(f)] } });
 }
 
-/** Sposta movimenti e spese fisse da una categoria a un'altra (prima di eliminarla). */
-export function spostaCategoria(daId: string, aId: string) {
+/**
+ * Elimina una categoria. I suoi movimenti restano: passano a «verso» se indicata, altrimenti
+ * restano senza categoria (i totali non cambiano). Lo stesso per le spese fisse che la usano.
+ */
+export function eliminaCategoria(id: string, verso?: string) {
   return modifica({
-    movimenti: { metti: dati.movimenti.filter((m) => m.categoriaId === daId).map((m) => ({ ...m, categoriaId: aId })) },
-    fisse: { metti: dati.fisse.filter((f) => f.categoriaId === daId || f.categoriaRimborsoId === daId).map((f) => ({
+    movimenti: { metti: dati.movimenti.filter((m) => m.categoriaId === id).map((m) => ({ ...m, categoriaId: verso })) },
+    fisse: { metti: dati.fisse.filter((f) => f.categoriaId === id || f.categoriaRimborsoId === id).map((f) => ({
       ...f,
-      categoriaId: f.categoriaId === daId ? aId : f.categoriaId,
-      categoriaRimborsoId: f.categoriaRimborsoId === daId ? aId : f.categoriaRimborsoId,
+      categoriaId: f.categoriaId === id ? verso ?? '' : f.categoriaId,
+      categoriaRimborsoId: f.categoriaRimborsoId === id ? verso : f.categoriaRimborsoId,
     })) },
+    categorie: { togli: [id] },
   });
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { MESI_BREVI, nomeMese, spostaMese } from '../logic/date.ts';
-import { totaliPerMese, totaliPeriodo, type Totali } from '../logic/riepilogo.ts';
+import { SENZA, totaliPerMese, totaliPeriodo, type Totali } from '../logic/riepilogo.ts';
 import { formatEuro } from '../logic/soldi.ts';
 import type { Categoria } from '../logic/tipi.ts';
 import { useDati } from '../store.ts';
@@ -34,7 +34,7 @@ export function Riepilogo({ mese, cambiaMese }: { mese: string; cambiaMese: (m: 
       </div>
       <p class="nota-centro">
         Rimasto = entrate − spese − messo da parte. I trasferimenti tra conti non contano.
-        {d.categorie.some((c) => c.risparmio) ? '' : ' Per contare a parte gli accantonamenti, segna le categorie «risparmio» in Altro → Categorie.'}
+        {d.categorie.some((c) => c.risparmio) ? '' : ' Per contare a parte gli accantonamenti, segna le categorie «risparmio» nella scheda Categorie.'}
       </p>
 
       {vista === 'anno' && (
@@ -58,9 +58,9 @@ export function Riepilogo({ mese, cambiaMese }: { mese: string; cambiaMese: (m: 
 
       {t.movimenti === 0 ? <Vuoto>Nessun movimento in questo periodo.</Vuoto> : (
         <>
-          <PerCategoria titolo="Spese per categoria" t={t} categorie={d.categorie.filter((c) => c.tipo === 'spesa' && !c.risparmio)} />
+          <PerCategoria titolo="Spese per categoria" t={t} categorie={d.categorie.filter((c) => c.tipo === 'spesa' && !c.risparmio)} senza={SENZA.spesa} />
           <PerCategoria titolo="Messo da parte" t={t} categorie={d.categorie.filter((c) => c.risparmio)} />
-          <PerCategoria titolo="Entrate per categoria" t={t} categorie={d.categorie.filter((c) => c.tipo === 'entrata')} />
+          <PerCategoria titolo="Entrate per categoria" t={t} categorie={d.categorie.filter((c) => c.tipo === 'entrata')} senza={SENZA.entrata} />
         </>
       )}
     </section>
@@ -76,8 +76,9 @@ function Scheda({ nome, c, classe, chiave }: { nome: string; c: number; classe?:
   );
 }
 
-function PerCategoria({ titolo, t, categorie }: { titolo: string; t: Totali; categorie: Categoria[] }) {
-  const righe = categorie.map((c) => ({ c, v: t.perCategoria.get(c.id) ?? 0 })).filter((r) => r.v > 0)
+function PerCategoria({ titolo, t, categorie, senza }: { titolo: string; t: Totali; categorie: Categoria[]; senza?: string }) {
+  const voci = senza ? [...categorie, { id: senza, nome: 'Senza categoria', colore: 'var(--tenue)' }] : categorie;
+  const righe = voci.map((c) => ({ c, v: t.perCategoria.get(c.id) ?? 0 })).filter((r) => r.v > 0)
     .sort((a, b) => b.v - a.v);
   if (!righe.length) return null;
   const totale = righe.reduce((s, r) => s + r.v, 0);

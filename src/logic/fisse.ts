@@ -95,7 +95,7 @@ export function registraRata(
   if (p === null) throw new Error('Non ci sono altre rate da registrare.');
   const movimenti: Movimento[] = [{
     id: nuovoId(), tipo: 'spesa', data: dataMovimento, importo: f.importo, contoId: f.contoId,
-    categoriaId: f.categoriaId, nota: f.nome, origine: 'fissa', fissaId: f.id, creato: adesso,
+    categoriaId: f.categoriaId || undefined, nota: f.nome, origine: 'fissa', fissaId: f.id, creato: adesso,
   }];
   if (f.rimborso > 0 && f.categoriaRimborsoId) {
     movimenti.push({
