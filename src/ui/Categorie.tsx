@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import { coloreDa, nuovoId, PALETTE, type Categoria, type TipoCategoria } from '../logic/tipi.ts';
 import { elimina, salva, spostaCategoria, useDati } from '../store.ts';
-import { FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
+import { chiedi, FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
 
 export function Categorie({ tipo, cambiaTipo }: { tipo: TipoCategoria; cambiaTipo: (t: TipoCategoria) => void }) {
   const d = useDati();
@@ -57,14 +57,19 @@ export function FormCategoria({ iniziale, tipoIniziale }: { iniziale?: Categoria
   }
   async function cancella() {
     if (!iniziale) return;
-    if (usata) {
-      const verso = altre.find((c) => c.id === destinazione);
-      if (!verso) return;
-      if (!confirm(`Spostare ${movimenti} movimenti${fisse ? ` e ${fisse} spese fisse` : ''} in «${verso.nome}» ed eliminare «${iniziale.nome}»?`)) return;
-      await spostaCategoria(iniziale.id, verso.id);
-    } else if (!confirm(`Eliminare la categoria «${iniziale.nome}»?`)) return;
-    await elimina('categorie', iniziale.id);
-    nav.chiudi();
+    try {
+      if (usata) {
+        const verso = altre.find((c) => c.id === destinazione);
+        if (!verso) return;
+        if (!await chiedi(`Spostare ${movimenti} movimenti${fisse ? ` e ${fisse} spese fisse` : ''} in «${verso.nome}» ed eliminare «${iniziale.nome}»?`, 'Sposta ed elimina', true)) return;
+        await spostaCategoria(iniziale.id, verso.id);
+      } else if (!await chiedi(`Eliminare la categoria «${iniziale.nome}»?`, 'Elimina', true)) return;
+      await elimina('categorie', iniziale.id);
+      nav.chiudi();
+      nav.avviso(`Categoria «${iniziale.nome}» eliminata`);
+    } catch (err) {
+      nav.avviso(`Non sono riuscito a eliminarla: ${(err as Error).message}`);
+    }
   }
 
   return (
@@ -105,7 +110,8 @@ export function FormCategoria({ iniziale, tipoIniziale }: { iniziale?: Categoria
                 </select>
               </label>
               <div class="azioni">
-                <button class="secondario pericolo" disabled={!destinazione} onClick={cancella}>Sposta ed elimina</button>
+                <button class="secondario pericolo" disabled={!destinazione} onClick={cancella}>
+                  {destinazione ? 'Sposta ed elimina' : 'Prima scegli dove spostarli'}</button>
               </div>
             </>
           ) : (

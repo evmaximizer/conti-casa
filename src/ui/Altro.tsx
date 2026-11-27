@@ -8,7 +8,7 @@ import { nuovoId, type Conto, type Dati } from '../logic/tipi.ts';
 import {
   cancellaTutto, elimina, haStorico, importaStorico, impostazioni, ripristina, salva, useDati,
 } from '../store.ts';
-import { FoglioBase, scarica, scegliFile, useNav } from './comuni.tsx';
+import { chiedi, FoglioBase, scarica, scegliFile, useNav } from './comuni.tsx';
 
 export async function esportaCopia(d: Dati, avviso: (t: string) => void) {
   scarica(`conti-casa-copia-${oggi()}.json`, JSON.stringify(creaCopia(d)), 'application/json');
@@ -44,7 +44,7 @@ export function Altro() {
       if (tipo !== 'storico') throw new Error('Il file non sembra uno storico (rows.json).');
       let sostituisci = false;
       if (haStorico()) {
-        sostituisci = confirm('Hai già importato uno storico. Vuoi sostituirlo con questo file?\n\nOK = sostituisci lo storico (i movimenti inseriti a mano restano).\nAnnulla = non importare.');
+        sostituisci = await chiedi('Hai già importato uno storico. Vuoi sostituirlo con questo file?\n\nOK = sostituisci lo storico (i movimenti inseriti a mano restano).\nAnnulla = non importare.');
         if (!sostituisci) return;
       }
       const e = await importaStorico(json, sostituisci);
@@ -64,7 +64,7 @@ export function Altro() {
       const testo = await scegliFile();
       if (testo === null) return;
       const nuovi = leggiCopia(leggiJson(testo));
-      if (!confirm(`Ripristinare la copia? Tutti i dati attuali su questo telefono vengono sostituiti da quelli della copia (${nuovi.movimenti.length} movimenti).`)) return;
+      if (!await chiedi(`Ripristinare la copia? Tutti i dati attuali su questo telefono vengono sostituiti da quelli della copia (${nuovi.movimenti.length} movimenti).`)) return;
       await ripristina(nuovi);
       setEsito('Copia ripristinata.');
     } catch (err) {
@@ -73,8 +73,8 @@ export function Altro() {
   }
 
   async function azzera() {
-    if (!confirm('Cancellare TUTTI i dati da questo telefono? Non si può annullare.')) return;
-    if (!confirm('Sicuro? Se non hai una copia di sicurezza, i dati sono persi.')) return;
+    if (!await chiedi('Cancellare TUTTI i dati da questo telefono? Non si può annullare.', 'Cancella', true)) return;
+    if (!await chiedi('Sicuro? Se non hai una copia di sicurezza, i dati sono persi.', 'Cancella tutto', true)) return;
     await cancellaTutto();
     setEsito('Dati cancellati.');
   }
@@ -160,7 +160,7 @@ export function FormConto({ iniziale }: { iniziale?: Conto }) {
     nav.chiudi();
   }
   async function cancella() {
-    if (!iniziale || !confirm(`Eliminare il conto «${iniziale.nome}»?`)) return;
+    if (!iniziale || !await chiedi(`Eliminare il conto «${iniziale.nome}»?`, 'Elimina', true)) return;
     await elimina('conti', iniziale.id);
     nav.chiudi();
   }

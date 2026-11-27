@@ -5,16 +5,20 @@ import { totaliPeriodo } from '../logic/riepilogo.ts';
 import { formatEuro, importoPerCampo, leggiImporto } from '../logic/soldi.ts';
 import { coloreDa, nuovoId, type Dati, type Movimento, type Tipo } from '../logic/tipi.ts';
 import { elimina, salva, salvaMovimento, useDati } from '../store.ts';
-import { Euro, FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
+import { chiedi, chiediTesto, Euro, FoglioBase, Pallino, Segmenti, useNav, Vuoto } from './comuni.tsx';
 import { Avvisi } from './Avvisi.tsx';
 
-export function Movimenti({ mese, cambiaMese }: { mese: string; cambiaMese: (m: string) => void }) {
+export type Filtro = 'tutti' | 'spesa' | 'entrata';
+
+export function Movimenti({ mese, cambiaMese, filtro, cambiaFiltro }: {
+  mese: string; cambiaMese: (m: string) => void; filtro: Filtro; cambiaFiltro: (f: Filtro) => void;
+}) {
   const d = useDati();
   const nav = useNav();
   const conti = useMemo(() => new Map(d.conti.map((c) => [c.id, c])), [d.conti]);
   const cat = useMemo(() => new Map(d.categorie.map((c) => [c.id, c])), [d.categorie]);
-  const delMese = useMemo(() => d.movimenti.filter((m) => m.data.startsWith(mese))
-    .sort((a, b) => b.data.localeCompare(a.data) || b.creato - a.creato), [d.movimenti, mese]);
+  const delMese = useMemo(() => d.movimenti.filter((m) => m.data.startsWith(mese) && (filtro === 'tutti' || m.tipo === filtro))
+    .sort((a, b) => b.data.localeCompare(a.data) || b.creato - a.creato), [d.movimenti, mese, filtro]);
   const t = useMemo(() => totaliPeriodo(d.movimenti, d.categorie, mese), [d.movimenti, d.categorie, mese]);
 
   const giorni: [string, Movimento[]][] = [];
@@ -38,10 +42,11 @@ export function Movimenti({ mese, cambiaMese }: { mese: string; cambiaMese: (m: 
         <div><small>Rimasto</small><b>{formatEuro(t.rimasto)}</b></div>
       </div>
       {t.risparmio > 0 && <p class="nota-centro">Messo da parte: {formatEuro(t.risparmio)}</p>}
+      <Segmenti valore={filtro} cambia={cambiaFiltro} opzioni={[['tutti', 'Tutti'], ['spesa', 'Spese'], ['entrata', 'Entrate']]} />
       {giorni.length === 0 && (
         <Vuoto>{d.movimenti.length === 0
           ? 'Ancora nessun movimento. Tocca + per inserirne uno, oppure importa lo storico da «Altro».'
-          : 'Nessun movimento in questo mese.'}</Vuoto>
+          : filtro === 'tutti' ? 'Nessun movimento in questo mese.' : filtro === 'spesa' ? 'Nessuna spesa in questo mese.' : 'Nessuna entrata in questo mese.'}</Vuoto>
       )}
       {giorni.map(([giorno, lista]) => (
         <div class="giorno" key={giorno}>
@@ -118,7 +123,7 @@ export function FormMovimento({ iniziale, tipoIniziale }: { iniziale?: Movimento
   }
 
   async function nuovaCategoria() {
-    const nome = prompt(tipo === 'entrata' ? 'Nome della nuova categoria di entrata' : 'Nome della nuova categoria di spesa')?.trim();
+    const nome = await chiediTesto(tipo === 'entrata' ? 'Nome della nuova categoria di entrata' : 'Nome della nuova categoria di spesa');
     if (!nome) return;
     const c = { id: nuovoId(), nome, tipo: tipoCat, colore: coloreDa(d.categorie.length), risparmio: false } as const;
     await salva('categorie', c);
@@ -126,7 +131,7 @@ export function FormMovimento({ iniziale, tipoIniziale }: { iniziale?: Movimento
   }
 
   async function nuovoConto() {
-    const nome = prompt('Nome del nuovo conto (per esempio: Contanti)')?.trim();
+    const nome = await chiediTesto('Nome del nuovo conto (per esempio: Contanti)');
     if (!nome) return;
     const c = { id: nuovoId(), nome, saldoIniziale: 0 };
     await salva('conti', c);
@@ -147,7 +152,7 @@ export function FormMovimento({ iniziale, tipoIniziale }: { iniziale?: Movimento
   }
 
   async function cancella() {
-    if (!iniziale || !confirm('Eliminare questo movimento?')) return;
+    if (!iniziale || !await chiedi('Eliminare questo movimento?', 'Elimina', true)) return;
     await elimina('movimenti', iniziale.id);
     nav.chiudi();
     nav.avviso('Movimento eliminato');

@@ -4,9 +4,9 @@ import type { TipoCategoria } from '../logic/tipi.ts';
 import { statoApp, useDati } from '../store.ts';
 import { Altro, FormConto } from './Altro.tsx';
 import { Categorie, FormCategoria } from './Categorie.tsx';
-import { Nav, type Foglio, type Navigazione } from './comuni.tsx';
+import { Domande, Nav, type Foglio, type Navigazione } from './comuni.tsx';
 import { Fisse, FormFissa, FormRegistra } from './Fisse.tsx';
-import { FormMovimento, Movimenti } from './Movimenti.tsx';
+import { FormMovimento, Movimenti, type Filtro } from './Movimenti.tsx';
 import { FormObiettivo, FormVersamento, Obiettivi } from './Obiettivi.tsx';
 import { Riepilogo } from './Riepilogo.tsx';
 
@@ -25,6 +25,7 @@ export function App() {
   useDati();
   const [scheda, setScheda] = useState<Scheda>('movimenti');
   const [mese, setMese] = useState(oggi().slice(0, 7));
+  const [filtro, setFiltro] = useState<Filtro>('tutti');
   const [tipoCategorie, setTipoCategorie] = useState<TipoCategoria>('spesa');
   const [foglio, setFoglio] = useState<Foglio | null>(null);
   const [messaggio, setMessaggio] = useState('');
@@ -60,13 +61,13 @@ export function App() {
     else if (scheda === 'obiettivi') nav.apri({ tipo: 'obiettivo' });
     else if (scheda === 'categorie') nav.apri({ tipo: 'categoria', tipoIniziale: tipoCategorie });
     else if (scheda === 'altro') nav.apri({ tipo: 'conto' });
-    else nav.apri({ tipo: 'movimento' });
+    else nav.apri({ tipo: 'movimento', tipoIniziale: scheda === 'movimenti' && filtro === 'entrata' ? 'entrata' : undefined });
   };
 
   return (
     <Nav.Provider value={nav}>
       <main>
-        {scheda === 'movimenti' && <Movimenti mese={mese} cambiaMese={setMese} />}
+        {scheda === 'movimenti' && <Movimenti mese={mese} cambiaMese={setMese} filtro={filtro} cambiaFiltro={setFiltro} />}
         {scheda === 'riepilogo' && <Riepilogo mese={mese} cambiaMese={setMese} />}
         {scheda === 'fisse' && <Fisse />}
         {scheda === 'obiettivi' && <Obiettivi />}
@@ -85,6 +86,7 @@ export function App() {
         ))}
       </nav>
       {messaggio && <div class="toast" role="status">{messaggio}</div>}
+      <Domande />
       {foglio?.tipo === 'movimento' && <FormMovimento iniziale={foglio.movimento} tipoIniziale={foglio.tipoIniziale} key={foglio.movimento?.id ?? 'nuovo'} />}
       {foglio?.tipo === 'fissa' && <FormFissa iniziale={foglio.fissa} />}
       {foglio?.tipo === 'registra' && <FormRegistra fissa={foglio.fissa} />}

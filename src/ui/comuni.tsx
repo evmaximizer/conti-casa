@@ -1,7 +1,7 @@
 // Pezzi d'interfaccia riusati in più schermate.
 
 import { createContext, type ComponentChildren } from 'preact';
-import { useContext, useEffect, useRef } from 'preact/hooks';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { formatEuro } from '../logic/soldi.ts';
 import type { Categoria, Conto, Fissa, Movimento, Obiettivo, Tipo } from '../logic/tipi.ts';
 
@@ -97,4 +97,52 @@ export function scegliFile(accetta?: string): Promise<string | null> {
     document.body.appendChild(i);
     i.click();
   });
+}
+
+/*
+ * Conferme e richieste di testo disegnate dentro l'app, al posto di confirm() e prompt() del browser:
+ * nell'app installata quelle finestre a volte non compaiono, e il tasto non fa niente.
+ */
+interface Domanda { testo: string; ok: string; pericolo: boolean; campo: boolean; risposta: (v: string | null) => void }
+let mostraDomanda: ((d: Domanda | null) => void) | null = null;
+
+function domanda(d: Omit<Domanda, 'risposta'>): Promise<string | null> {
+  return new Promise((risposta) => {
+    if (mostraDomanda) mostraDomanda({ ...d, risposta });
+    else risposta(d.campo ? prompt(d.testo) : confirm(d.testo) ? '' : null);
+  });
+}
+
+/** Chiede conferma: true se si tocca il bottone di conferma. */
+export const chiedi = (testo: string, ok = 'OK', pericolo = false) =>
+  domanda({ testo, ok, pericolo, campo: false }).then((v) => v !== null);
+
+/** Chiede un testo: null se si annulla o si lascia vuoto. */
+export const chiediTesto = (testo: string) =>
+  domanda({ testo, ok: 'OK', pericolo: false, campo: true }).then((v) => v?.trim() || null);
+
+export function Domande() {
+  const [d, setD] = useState<Domanda | null>(null);
+  const [testo, setTesto] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    mostraDomanda = (x) => { setTesto(''); setD(x); };
+    return () => { mostraDomanda = null; };
+  }, []);
+  useEffect(() => { if (d?.campo) campo.current?.focus(); }, [d]);
+  if (!d) return null;
+  const rispondi = (v: string | null) => { setD(null); d.risposta(v); };
+  return (
+    <div class="velo centro" onClick={(e) => e.target === e.currentTarget && rispondi(null)}>
+      <div class="domanda" role="alertdialog" aria-modal="true">
+        <p>{d.testo}</p>
+        {d.campo && <input ref={campo} value={testo} maxLength={40} onInput={(e) => setTesto(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Enter' && rispondi(testo)} />}
+        <div class="bottoni-domanda">
+          <button class="secondario" onClick={() => rispondi(null)}>Annulla</button>
+          <button class={'primario' + (d.pericolo ? ' pericolo' : '')} onClick={() => rispondi(d.campo ? testo : '')}>{d.ok}</button>
+        </div>
+      </div>
+    </div>
+  );
 }

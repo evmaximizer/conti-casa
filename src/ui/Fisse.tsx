@@ -4,7 +4,7 @@ import { allineaAOggi, CADENZE, costoNetto, mensileNetto, prossimaScadenza, rate
 import { formatEuro, importoPerCampo, leggiImporto } from '../logic/soldi.ts';
 import { nuovoId, type Cadenza, type Fissa } from '../logic/tipi.ts';
 import { elimina, registra, salta, salva, useDati } from '../store.ts';
-import { FoglioBase, Pallino, useNav, Vuoto } from './comuni.tsx';
+import { chiedi, FoglioBase, Pallino, useNav, Vuoto } from './comuni.tsx';
 
 export function Fisse() {
   const d = useDati();
@@ -45,7 +45,7 @@ export function Fisse() {
               <div class="carta-piede">
                 <span class={g < 0 ? 'meno' : ''}>Prossima: {formatData(p)} ({quando(g)})</span>
                 <span>
-                  <button class="piccolo" onClick={() => confirm(`Saltare la rata del ${formatData(p)} senza registrarla?`) && salta(f)}>Salta</button>
+                  <button class="piccolo" onClick={async () => (await chiedi(`Saltare la rata del ${formatData(p)} senza registrarla?`, 'Salta')) && salta(f)}>Salta</button>
                   <button class="piccolo primario" onClick={() => nav.apri({ tipo: 'registra', fissa: f })}>Registra</button>
                 </span>
               </div>
@@ -118,7 +118,7 @@ export function FormFissa({ iniziale }: { iniziale?: Fissa }) {
   }
 
   async function cancella() {
-    if (!iniziale || !confirm(`Eliminare «${iniziale.nome}»? I movimenti già registrati restano.`)) return;
+    if (!iniziale || !await chiedi(`Eliminare «${iniziale.nome}»? I movimenti già registrati restano.`, 'Elimina', true)) return;
     await elimina('fisse', iniziale.id);
     nav.chiudi();
   }

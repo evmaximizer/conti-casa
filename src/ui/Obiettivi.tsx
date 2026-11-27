@@ -4,7 +4,7 @@ import { previsione } from '../logic/obiettivi.ts';
 import { formatEuro, importoPerCampo, leggiImporto } from '../logic/soldi.ts';
 import { nuovoId, type Obiettivo } from '../logic/tipi.ts';
 import { elimina, salva, useDati } from '../store.ts';
-import { FoglioBase, useNav, Vuoto } from './comuni.tsx';
+import { chiedi, FoglioBase, useNav, Vuoto } from './comuni.tsx';
 
 export function Obiettivi() {
   const d = useDati();
@@ -55,12 +55,12 @@ export function FormObiettivo({ iniziale }: { iniziale?: Obiettivo }) {
     nav.chiudi();
   }
   async function cancella() {
-    if (!o || !confirm(`Eliminare l'obiettivo «${o.nome}» e i suoi versamenti?`)) return;
+    if (!o || !await chiedi(`Eliminare l'obiettivo «${o.nome}» e i suoi versamenti?`, 'Elimina', true)) return;
     await elimina('obiettivi', o.id);
     nav.chiudi();
   }
   async function togliVersamento(id: string) {
-    if (!o || !confirm('Eliminare questo versamento?')) return;
+    if (!o || !await chiedi('Eliminare questo versamento?', 'Elimina', true)) return;
     await salva('obiettivi', { ...o, versamenti: o.versamenti.filter((v) => v.id !== id) });
   }
 

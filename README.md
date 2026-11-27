@@ -27,7 +27,7 @@ Serve Node 22.18 o più recente (i test girano direttamente sui file `.ts`).
 
 ## Funzioni
 
-- **Movimenti**: spesa, entrata o trasferimento. Tocca **+**, scrivi l'importo, scegli la categoria (il conto è già quello usato l'ultima volta), **Salva**.
+- **Movimenti**: spesa, entrata o trasferimento; in alto si filtra fra Tutti, Spese ed Entrate. Tocca **+**, scrivi l'importo, scegli la categoria (il conto è già quello usato l'ultima volta), **Salva**.
 - **Possibile doppione**: mentre inserisci, se c'è già un movimento con stesso giorno, conto, categoria e importo compare un avviso e il bottone diventa «Salva comunque».
 - **Spese fisse e rate**: importo, cadenza, prima scadenza e data di fine facoltativa. Opzione «una quota mi viene rimborsata» (c'è il tasto «Metà») per vedere il costo netto; se scegli una categoria di entrata, registrando la rata si aggiunge anche l'entrata del rimborso. Le rate non si registrano da sole: dall'avviso o dalla scheda si tocca **Registra** (o **Salta** se l'hai già inserita a mano), così non si conta mai due volte.
 - **Avvisi** (in cima a Movimenti, all'apertura dell'app): rata in scadenza entro N giorni (impostabile), rata scaduta non registrata, ultima rata in arrivo, spesa fissa finita, copia di sicurezza più vecchia di una settimana. Senza server non ci sono notifiche push.
