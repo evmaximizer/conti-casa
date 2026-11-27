@@ -1,0 +1,12 @@
+# dipendenze e build
+node_modules/
+dist/
+*.local
+.vite/
+
+# dati personali: non devono MAI finire nel repo
+rows.json
+*backup*.json
+conti-casa-*.json
+*.csv
+dati/
