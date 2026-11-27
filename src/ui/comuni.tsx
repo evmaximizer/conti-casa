@@ -78,12 +78,15 @@ export function scarica(nome: string, contenuto: string, tipo: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-/** Apre la scelta di un file e ne restituisce il testo. */
-export function scegliFile(accetta: string): Promise<string | null> {
+/**
+ * Apre la scelta di un file e ne restituisce il testo. Di proposito senza filtro sul tipo:
+ * su Android a volte i .json risultano non selezionabili. Il contenuto si controlla dopo.
+ */
+export function scegliFile(accetta?: string): Promise<string | null> {
   return new Promise((ok) => {
     const i = document.createElement('input');
     i.type = 'file';
-    i.accept = accetta;
+    if (accetta) i.accept = accetta;
     i.dataset.scelta = 'file';
     i.style.display = 'none';
     i.onchange = async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { formatData, giorniTra, oggi, quando } from '../logic/date.ts';
-import { CADENZE, costoNetto, mensileNetto, prossimaScadenza, rateRimanenti } from '../logic/fisse.ts';
+import { allineaAOggi, CADENZE, costoNetto, mensileNetto, prossimaScadenza, rateRimanenti } from '../logic/fisse.ts';
 import { formatEuro, importoPerCampo, leggiImporto } from '../logic/soldi.ts';
 import { nuovoId, type Cadenza, type Fissa } from '../logic/tipi.ts';
 import { elimina, registra, salta, salva, useDati } from '../store.ts';
@@ -107,10 +107,12 @@ export function FormFissa({ iniziale }: { iniziale?: Fissa }) {
       id: iniziale?.id ?? nuovoId(), nome: nome.trim(), importo: imp, cadenza, primaScadenza: prima,
       fine: fine || undefined, contoId, categoriaId, rimborso: rimb ?? 0,
       categoriaRimborsoId: conRimborso && catRimborso ? catRimborso : undefined,
-      ultimaPagata: iniziale?.primaScadenza === prima ? iniziale?.ultimaPagata : undefined,
+      ultimaPagata: iniziale?.ultimaPagata,
       archiviata: archiviata || undefined,
     };
-    await salva('fisse', f);
+    // Nuova, o con la prima scadenza cambiata: le rate prima di oggi contano come già pagate.
+    const cambiata = !iniziale || iniziale.primaScadenza !== prima || iniziale.cadenza !== cadenza;
+    await salva('fisse', cambiata ? allineaAOggi(f, oggi()) : f);
     nav.chiudi();
     nav.avviso('Spesa fissa salvata');
   }
@@ -138,6 +140,7 @@ export function FormFissa({ iniziale }: { iniziale?: Fissa }) {
         <label>Prima scadenza<input type="date" value={prima} onInput={(e) => e.currentTarget.value && setPrima(e.currentTarget.value)} /></label>
         <label>Data di fine (facoltativa)<input type="date" value={fine} onInput={(e) => setFine(e.currentTarget.value)} /></label>
       </div>
+      {prima < oggi() && <p class="nota">Le rate prima di oggi si considerano già pagate (sono nello storico).</p>}
       <div class="riga-campi">
         <label>Conto
           <select value={contoId} onChange={(e) => setContoId(e.currentTarget.value)}>

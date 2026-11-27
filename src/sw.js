@@ -4,7 +4,10 @@ const VERSIONE = '__VERSIONE__';
 const FILE = ['__FILE__'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(FILE)).then(() => self.skipWaiting()));
+  // cache: 'reload' scavalca la cache HTTP, così non si mescolano file di due versioni.
+  e.waitUntil(caches.open(VERSIONE)
+    .then((c) => c.addAll(FILE.map((f) => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

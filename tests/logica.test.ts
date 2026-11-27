@@ -8,7 +8,7 @@ import { eStorico, importaStorico } from '../src/logic/storico.ts';
 import { saldi, totaliPerMese, totaliPeriodo } from '../src/logic/riepilogo.ts';
 import { contaGruppiDoppioni, trovaDoppione } from '../src/logic/doppioni.ts';
 import {
-  avvisiFisse, costoNetto, mensileNetto, occorrenza, prossimaScadenza, rateRimanenti, registraRata, saltaRata,
+  allineaAOggi, avvisiFisse, costoNetto, mensileNetto, occorrenza, prossimaScadenza, rateRimanenti, registraRata, saltaRata,
 } from '../src/logic/fisse.ts';
 import { previsione } from '../src/logic/obiettivi.ts';
 import { creaCopia, csvMovimenti, leggiCopia, riconosciFile } from '../src/logic/backup.ts';
@@ -147,6 +147,20 @@ test('fisse: scadenze a fine mese, data di fine e costo netto', () => {
   assert.throws(() => registraRata(f, '2030-05-01', id));
   // Senza data di fine non finisce mai.
   assert.equal(rateRimanenti({ ...RATA, fine: undefined }), null);
+});
+
+test('fisse: una rata iniziata anni fa parte dalla prossima scadenza futura', () => {
+  const vecchia = { ...RATA, primaScadenza: '2028-01-15', fine: '2031-12-15' };
+  const f = allineaAOggi(vecchia, '2030-03-20');
+  assert.equal(f.ultimaPagata, '2030-03-15');
+  assert.equal(prossimaScadenza(f), '2030-04-15');
+  assert.equal(rateRimanenti(f), 21);
+  // Se scade proprio oggi, resta da pagare.
+  assert.equal(prossimaScadenza(allineaAOggi(vecchia, '2030-03-15')), '2030-03-15');
+  // Se inizia nel futuro non cambia nulla.
+  assert.equal(allineaAOggi(vecchia, '2027-12-01').ultimaPagata, undefined);
+  // Se è già finita, risultano pagate tutte.
+  assert.equal(prossimaScadenza(allineaAOggi(vecchia, '2032-06-01')), null);
 });
 
 test('fisse: avvisi di scadenza, ultima rata e fine', () => {

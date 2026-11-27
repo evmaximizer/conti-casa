@@ -35,7 +35,7 @@ export function Altro() {
   async function importa() {
     setEsito('');
     try {
-      const testo = await scegliFile('.json,application/json');
+      const testo = await scegliFile();
       if (testo === null) return;
       const json = leggiJson(testo);
       const tipo = riconosciFile(json);
@@ -63,7 +63,7 @@ export function Altro() {
   async function ripristinaCopia() {
     setEsito('');
     try {
-      const testo = await scegliFile('.json,application/json');
+      const testo = await scegliFile();
       if (testo === null) return;
       const nuovi = leggiCopia(leggiJson(testo));
       if (!confirm(`Ripristinare la copia? Tutti i dati attuali su questo telefono vengono sostituiti da quelli della copia (${nuovi.movimenti.length} movimenti).`)) return;

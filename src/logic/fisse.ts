@@ -106,6 +106,20 @@ export function registraRata(
   return { fissa: { ...f, ultimaPagata: p }, movimenti };
 }
 
+/**
+ * Per una spesa fissa iniziata nel passato: considera pagate tutte le rate scadute prima di oggi
+ * (sono già nello storico). Una rata che scade proprio oggi resta da pagare.
+ */
+export function allineaAOggi(f: Fissa, oggi: string): Fissa {
+  let ultima: string | undefined;
+  for (let k = 0; k < MAX_RATE; k++) {
+    const d = occorrenza(f, k);
+    if (d >= oggi || (f.fine && d > f.fine)) break;
+    ultima = d;
+  }
+  return { ...f, ultimaPagata: ultima };
+}
+
 /** Salta la prossima rata senza creare movimenti (per esempio se è già stata inserita a mano). */
 export function saltaRata(f: Fissa): Fissa {
   const p = prossimaScadenza(f);
