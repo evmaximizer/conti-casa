@@ -41,6 +41,8 @@ Serve Node 22.18 o più recente (i test girano direttamente sui file `.ts`).
 - `src/ui/` — schermate (Preact). `src/sw.js` — service worker, completato alla build da `vite.config.ts`.
 - `tests/` — test con dati finti.
 
-## Installazione sul telefono
+## Pubblicazione e installazione sul telefono
 
-Chrome installa una PWA solo da HTTPS (oppure da `localhost`). La scelta di dove pubblicarla spetta al proprietario: vedi il rapporto della prima versione.
+L'app è pubblicata su GitHub Pages: **https://evmaximizer.github.io/conti-casa/**. A ogni push su `main` il workflow `.github/workflows/pages.yml` esegue test e build (con base `/conti-casa/`) e aggiorna il sito; l'app installata si aggiorna da sola alla riapertura (compare «È pronta una nuova versione»).
+
+Sul telefono Android: apri l'indirizzo con Chrome → menu ⋮ → **Installa app** (o «Aggiungi a schermata Home»). I dati sono legati a questo indirizzo: se un giorno si cambia hosting, si spostano con la copia di sicurezza JSON.
