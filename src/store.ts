@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { caricaTutto, scrivi, sostituisciTutto, type Lista } from './db.ts';
 import { registraRata, saltaRata } from './logic/fisse.ts';
-import { importaStorico as converti } from './logic/storico.ts';
+import { importaStorico as converti, orfaniDopoSostituzione } from './logic/storico.ts';
 import {
   datiVuoti, nuovoId, type Categoria, type Conto, type Dati, type Fissa, type Impostazioni, type Movimento, type Obiettivo,
 } from './logic/tipi.ts';
@@ -84,6 +84,18 @@ export function salta(f: Fissa) {
   return modifica({ fisse: { metti: [saltaRata(f)] } });
 }
 
+/** Sposta movimenti e spese fisse da una categoria a un'altra (prima di eliminarla). */
+export function spostaCategoria(daId: string, aId: string) {
+  return modifica({
+    movimenti: { metti: dati.movimenti.filter((m) => m.categoriaId === daId).map((m) => ({ ...m, categoriaId: aId })) },
+    fisse: { metti: dati.fisse.filter((f) => f.categoriaId === daId || f.categoriaRimborsoId === daId).map((f) => ({
+      ...f,
+      categoriaId: f.categoriaId === daId ? aId : f.categoriaId,
+      categoriaRimborsoId: f.categoriaRimborsoId === daId ? aId : f.categoriaRimborsoId,
+    })) },
+  });
+}
+
 export function haStorico(): boolean {
   return dati.movimenti.some((m) => m.origine === 'storico');
 }
@@ -91,11 +103,14 @@ export function haStorico(): boolean {
 /** Importa lo storico. Se sostituisci, toglie prima i movimenti di un import precedente. */
 export async function importaStorico(righe: unknown, sostituisci: boolean) {
   const e = converti(righe, dati, nuovoId);
-  const togli = sostituisci ? dati.movimenti.filter((m) => m.origine === 'storico').map((m) => m.id) : [];
+  const tolti = sostituisci ? dati.movimenti.filter((m) => m.origine === 'storico') : [];
+  const restano = [...dati.movimenti.filter((m) => !tolti.includes(m)), ...e.movimenti];
+  // Conti e categorie rimasti vuoti dopo la sostituzione (per esempio creati da un import sbagliato) se ne vanno.
+  const orfani = orfaniDopoSostituzione(dati, tolti, restano);
   await modifica({
-    conti: { metti: e.contiNuovi },
-    categorie: { metti: e.categorieNuove },
-    movimenti: { metti: e.movimenti, togli },
+    conti: { metti: e.contiNuovi, togli: orfani.conti },
+    categorie: { metti: e.categorieNuove, togli: orfani.categorie },
+    movimenti: { metti: e.movimenti, togli: tolti.map((m) => m.id) },
   });
   return e;
 }

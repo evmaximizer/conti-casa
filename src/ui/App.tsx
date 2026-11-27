@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { oggi } from '../logic/date.ts';
+import type { TipoCategoria } from '../logic/tipi.ts';
 import { statoApp, useDati } from '../store.ts';
-import { Altro, FormCategoria, FormConto } from './Altro.tsx';
+import { Altro, FormConto } from './Altro.tsx';
+import { Categorie, FormCategoria } from './Categorie.tsx';
 import { Nav, type Foglio, type Navigazione } from './comuni.tsx';
 import { Fisse, FormFissa, FormRegistra } from './Fisse.tsx';
 import { FormMovimento, Movimenti } from './Movimenti.tsx';
 import { FormObiettivo, FormVersamento, Obiettivi } from './Obiettivi.tsx';
 import { Riepilogo } from './Riepilogo.tsx';
 
-type Scheda = 'movimenti' | 'riepilogo' | 'fisse' | 'obiettivi' | 'altro';
+type Scheda = 'movimenti' | 'riepilogo' | 'fisse' | 'obiettivi' | 'categorie' | 'altro';
 
 const SCHEDE: [Scheda, string, string][] = [
   ['movimenti', 'Movimenti', '≡'],
   ['riepilogo', 'Riepilogo', '◔'],
   ['fisse', 'Fisse', '↻'],
   ['obiettivi', 'Obiettivi', '◎'],
+  ['categorie', 'Categorie', '◇'],
   ['altro', 'Altro', '⋯'],
 ];
 
@@ -22,6 +25,7 @@ export function App() {
   useDati();
   const [scheda, setScheda] = useState<Scheda>('movimenti');
   const [mese, setMese] = useState(oggi().slice(0, 7));
+  const [tipoCategorie, setTipoCategorie] = useState<TipoCategoria>('spesa');
   const [foglio, setFoglio] = useState<Foglio | null>(null);
   const [messaggio, setMessaggio] = useState('');
   const timer = useRef<number>(0);
@@ -54,6 +58,7 @@ export function App() {
   const piu = () => {
     if (scheda === 'fisse') nav.apri({ tipo: 'fissa' });
     else if (scheda === 'obiettivi') nav.apri({ tipo: 'obiettivo' });
+    else if (scheda === 'categorie') nav.apri({ tipo: 'categoria', tipoIniziale: tipoCategorie });
     else if (scheda === 'altro') nav.apri({ tipo: 'conto' });
     else nav.apri({ tipo: 'movimento' });
   };
@@ -65,11 +70,12 @@ export function App() {
         {scheda === 'riepilogo' && <Riepilogo mese={mese} cambiaMese={setMese} />}
         {scheda === 'fisse' && <Fisse />}
         {scheda === 'obiettivi' && <Obiettivi />}
+        {scheda === 'categorie' && <Categorie tipo={tipoCategorie} cambiaTipo={setTipoCategorie} />}
         {scheda === 'altro' && <Altro />}
       </main>
       <button class="fab" onClick={piu} aria-label={
         scheda === 'fisse' ? 'Nuova spesa fissa' : scheda === 'obiettivi' ? 'Nuovo obiettivo'
-          : scheda === 'altro' ? 'Nuovo conto' : 'Nuovo movimento'}>+</button>
+          : scheda === 'categorie' ? 'Nuova categoria' : scheda === 'altro' ? 'Nuovo conto' : 'Nuovo movimento'}>+</button>
       <nav class="schede-nav">
         {SCHEDE.map(([s, nome, icona]) => (
           <button key={s} class={s === scheda ? 'attiva' : ''} aria-current={s === scheda ? 'page' : undefined}

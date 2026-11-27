@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { aggiungiMesi, daGMA, giorniTra, oggi, spostaMese } from '../src/logic/date.ts';
 import { formatEuro, importoPerCampo, leggiImporto } from '../src/logic/soldi.ts';
-import { eStorico, importaStorico } from '../src/logic/storico.ts';
+import { eStorico, importaStorico, orfaniDopoSostituzione, separaValuta } from '../src/logic/storico.ts';
 import { saldi, totaliPerMese, totaliPeriodo } from '../src/logic/riepilogo.ts';
 import { contaGruppiDoppioni, trovaDoppione } from '../src/logic/doppioni.ts';
 import {
@@ -81,6 +81,48 @@ test('import storico: mappa conti e categorie e non deduplica', () => {
   const e2 = importaStorico(STORICO, { conti: e.contiNuovi, categorie: e.categorieNuove }, id);
   assert.equal(e2.contiNuovi.length, 0);
   assert.equal(e2.categorieNuove.length, 0);
+});
+
+test('import storico: importo in valuta estera in coda al nome del conto', () => {
+  assert.deepEqual(separaValuta('Alfa 20 USD'), { nome: 'Alfa', valuta: '20 USD' });
+  assert.deepEqual(separaValuta('Alfa 1.250,50 GBP'), { nome: 'Alfa', valuta: '1.250,50 GBP' });
+  assert.deepEqual(separaValuta(' Alfa '), { nome: 'Alfa' });
+  assert.deepEqual(separaValuta('Alfa 20 EUR'), { nome: 'Alfa 20 EUR' });
+  assert.deepEqual(separaValuta('Conto 2'), { nome: 'Conto 2' });
+  const righe = [
+    { y: 2030, sec: 'Entrate', d: '1/3/2030', fr: 'Stipendio finto', to: 'Alfa', a: 10 },
+    { y: 2030, sec: 'Entrate', d: '2/3/2030', fr: 'Stipendio finto', to: 'Alfa 20 USD', a: 18.4 },
+    { y: 2030, sec: 'Entrate', d: '3/3/2030', fr: 'Stipendio finto', to: 'Alfa 105 USD', a: 96.6 },
+  ];
+  const e = importaStorico(righe, { conti: [], categorie: [] }, id, 0);
+  assert.deepEqual(e.contiNuovi.map((c) => c.nome), ['Alfa']);
+  assert.ok(e.movimenti.every((m) => m.contoId === e.contiNuovi[0].id));
+  assert.equal(e.movimenti.reduce((t, m) => t + m.importo, 0), 12500);
+  assert.equal(e.movimenti[1].nota, 'Importo originale 20 USD');
+  assert.equal(e.movimenti[0].nota, undefined);
+});
+
+test('import storico sostituito: spariscono solo conti e categorie rimasti vuoti', () => {
+  // Stato lasciato da un import vecchio: un conto in più con l'importo in valuta nel nome.
+  const alfa = { id: 'alfa', nome: 'Alfa', saldoIniziale: 0 };
+  const sbagliato = { id: 'sbagliato', nome: 'Alfa 20 USD', saldoIniziale: 0 };
+  const amano = { id: 'amano', nome: 'Beta', saldoIniziale: 0 }; // creato a mano, vuoto: deve restare
+  const stipendio = { id: 'stipendio', nome: 'Stipendio finto', tipo: 'entrata' as const, colore: '#000', risparmio: false };
+  const base = { importo: 1840, data: '2030-03-02', origine: 'storico' as const, creato: 0 };
+  const vecchi: Movimento[] = [
+    { ...base, id: 'v1', tipo: 'entrata', contoId: sbagliato.id, categoriaId: stipendio.id },
+    { ...base, id: 'v2', tipo: 'entrata', contoId: alfa.id, categoriaId: stipendio.id },
+  ];
+  const conti = [alfa, sbagliato, amano];
+  const nuovo = importaStorico([
+    { y: 2030, sec: 'Entrate', d: '2/3/2030', fr: 'Stipendio finto', to: 'Alfa 20 USD', a: 18.4 },
+    { y: 2030, sec: 'Entrate', d: '2/3/2030', fr: 'Stipendio finto', to: 'Alfa', a: 18.4 },
+  ], { conti, categorie: [stipendio] }, id, 0);
+  assert.equal(nuovo.contiNuovi.length, 0);
+  assert.ok(nuovo.movimenti.every((m) => m.contoId === alfa.id));
+  const o = orfaniDopoSostituzione({ conti, categorie: [stipendio], fisse: [] }, vecchi, nuovo.movimenti);
+  assert.deepEqual(o.conti, [sbagliato.id]);
+  assert.deepEqual(o.categorie, []);
 });
 
 test('totali: risparmio a parte, trasferimenti esclusi, centesimi esatti', () => {

@@ -21,6 +21,16 @@ export interface EsitoStorico {
   scartate: number;
 }
 
+// Nelle entrate in valuta estera la vecchia app stampa prima l'importo originale e poi quello in euro
+// («… a Conto 20 USD 18,40 EUR»): l'importo originale finisce in coda al nome. Lo si toglie dal nome
+// (così il conto resta uno solo) e lo si tiene nella nota. L'importo che conta resta quello in euro.
+const CODA_VALUTA = /^(.*\S)\s+(-?\d[\d.]*(?:,\d{1,2})?\s+(?!EUR)[A-Z]{3})$/;
+
+export function separaValuta(nome: string): { nome: string; valuta?: string } {
+  const m = CODA_VALUTA.exec(nome.trim());
+  return m ? { nome: m[1], valuta: m[2] } : { nome: nome.trim() };
+}
+
 export function eStorico(x: unknown): boolean {
   return Array.isArray(x) && x.length > 0 && x.every((r) =>
     r && typeof r === 'object' && 'sec' in r && 'd' in r && 'fr' in r && 'to' in r && 'a' in r);
@@ -64,14 +74,18 @@ export function importaStorico(
   let scartate = 0;
   for (const r of righe as Riga[]) {
     const data = r && daGMA(r.d);
-    const fr = r && typeof r.fr === 'string' ? r.fr.trim() : '';
-    const to = r && typeof r.to === 'string' ? r.to.trim() : '';
+    const da = separaValuta(r && typeof r.fr === 'string' ? r.fr : '');
+    const a = separaValuta(r && typeof r.to === 'string' ? r.to : '');
+    const fr = da.nome;
+    const to = a.nome;
+    const valuta = a.valuta ?? da.valuta;
     const importo = r && typeof r.a === 'number' && Number.isFinite(r.a) ? centesimiDa(Math.abs(r.a)) : 0;
     if (!data || !fr || !to || importo <= 0) {
       scartate++;
       continue;
     }
-    const base = { id: nuovoId(), data, importo, origine: 'storico' as const, creato: adesso };
+    const base = { id: nuovoId(), data, importo, origine: 'storico' as const, creato: adesso,
+      ...(valuta ? { nota: `Importo originale ${valuta}` } : {}) };
     if (r.sec === 'Spese') {
       movimenti.push({ ...base, tipo: 'spesa', contoId: conto(fr), categoriaId: categoria('spesa', to) });
     } else if (r.sec === 'Entrate') {
@@ -83,4 +97,24 @@ export function importaStorico(
     }
   }
   return { contiNuovi, categorieNuove, movimenti, righe: righe.length, scartate };
+}
+
+/**
+ * Dopo aver sostituito lo storico: conti e categorie che erano usati solo dai movimenti tolti
+ * e ora non servono più a niente (né movimenti né spese fisse, saldo iniziale zero).
+ */
+export function orfaniDopoSostituzione(
+  prima: { conti: Conto[]; categorie: Categoria[]; fisse: { contoId: string; categoriaId: string; categoriaRimborsoId?: string }[] },
+  tolti: Movimento[],
+  restano: Movimento[],
+): { conti: string[]; categorie: string[] } {
+  const contiTolti = new Set(tolti.flatMap((m) => [m.contoId, m.contoDestId]));
+  const catTolte = new Set(tolti.map((m) => m.categoriaId));
+  const contiUsati = new Set([...restano.flatMap((m) => [m.contoId, m.contoDestId]), ...prima.fisse.map((f) => f.contoId)]);
+  const catUsate = new Set([...restano.map((m) => m.categoriaId),
+    ...prima.fisse.flatMap((f) => [f.categoriaId, f.categoriaRimborsoId])]);
+  return {
+    conti: prima.conti.filter((c) => contiTolti.has(c.id) && !contiUsati.has(c.id) && !c.saldoIniziale).map((c) => c.id),
+    categorie: prima.categorie.filter((c) => catTolte.has(c.id) && !catUsate.has(c.id)).map((c) => c.id),
+  };
 }
